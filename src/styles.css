@@ -1,0 +1,57 @@
+:root {
+  color: #17212b;
+  background: #f4f7fa;
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+button, input { font: inherit; }
+button { border: 0; cursor: pointer; }
+
+.chrome-shell {
+  position: relative;
+  z-index: 3;
+  height: 112px;
+  padding: 10px 14px 14px;
+  background: rgba(247, 249, 251, 0.96);
+  border-bottom: 1px solid rgba(38, 55, 70, 0.1);
+  box-shadow: 0 8px 26px rgba(37, 56, 72, 0.06);
+  backdrop-filter: blur(18px);
+}
+
+.traffic-light-spacer { position: absolute; left: 16px; top: 13px; width: 48px; height: 20px; }
+.tab-strip { display: flex; align-items: center; gap: 6px; height: 30px; padding-left: 58px; }
+.tab { display: inline-flex; align-items: center; gap: 8px; min-width: 190px; height: 30px; padding: 0 10px; color: #506273; background: #e8edf2; border-radius: 9px 9px 0 0; font-size: 12px; }
+.tab.active { color: #1c2a36; background: #fff; box-shadow: 0 -1px 0 rgba(26, 42, 55, 0.04); }
+.tab-glyph { color: #6a9dc7; }
+.tab-title { flex: 1; text-align: left; }
+.tab-close { color: #8a9baa; font-size: 16px; line-height: 1; }
+.new-tab, .window-action { color: #6e7f8e; background: transparent; }
+.new-tab { width: 28px; height: 28px; font-size: 20px; }
+.window-actions { position: absolute; top: 8px; right: 10px; display: flex; gap: 2px; }
+.window-action { width: 28px; height: 24px; border-radius: 6px; font-size: 15px; line-height: 1; }
+.window-action:hover { background: #e6edf2; }
+.close-action:hover { color: #fff; background: #dc6d73; }
+
+.toolbar { display: flex; align-items: center; gap: 12px; height: 58px; }
+.navigation { display: flex; gap: 2px; }
+.icon-button { width: 30px; height: 30px; color: #5b6d7b; background: transparent; border-radius: 50%; font-size: 25px; line-height: 1; }
+.icon-button:hover:not(:disabled) { background: #e8eef3; }
+.icon-button:disabled { color: #bac5cd; cursor: default; }
+.quiet-action { font-size: 21px; }
+.address-form { display: flex; align-items: center; flex: 1; max-width: 890px; height: 40px; margin: 0 auto; padding: 0 12px; color: #445665; background: #e8edf1; border: 1px solid rgba(57, 78, 94, 0.09); border-radius: 12px; transition: background .2s, box-shadow .2s; }
+.address-form:focus-within { background: #fff; box-shadow: 0 0 0 3px rgba(92, 161, 206, .15); }
+.address-icon { margin-right: 9px; color: #7a8c9a; font-size: 20px; }
+#address-bar { flex: 1; min-width: 0; color: #243746; background: transparent; border: 0; outline: 0; font-size: 14px; }
+.clear-address { color: #8998a4; background: transparent; font-size: 17px; }
+
+.new-tab-surface { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(100% - 112px); color: #213340; background: radial-gradient(circle at 50% 24%, #fff 0%, #f5f8fb 42%, #edf3f7 100%); }
+.brand-mark { display: grid; place-items: center; width: 68px; height: 68px; margin-bottom: 22px; color: #fff; background: linear-gradient(145deg, #95c7e4, #5d8fb7); border-radius: 22px; box-shadow: 0 14px 35px rgba(79, 133, 171, .26); font-size: 28px; transform: rotate(-8deg); }
+h1 { margin: 0; color: #1c2e3b; font-size: 34px; font-weight: 500; letter-spacing: -.03em; }
+.new-tab-surface p { margin: 9px 0 28px; color: #748794; font-size: 14px; }
+.shortcut-row { display: flex; gap: 10px; }
+.shortcut { padding: 9px 14px; color: #587083; background: rgba(255,255,255,.72); border: 1px solid rgba(55, 83, 101, .1); border-radius: 9px; font-size: 12px; }
+.shortcut:hover { color: #28485e; background: #fff; box-shadow: 0 4px 14px rgba(49, 75, 92, .08); }

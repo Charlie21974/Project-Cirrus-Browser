@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cirrus</title>
+  </head>
+  <body>
+    <main id="app" aria-label="Cirrus browser">
+      <header class="chrome-shell">
+        <div class="traffic-light-spacer" data-tauri-drag-region aria-hidden="true"></div>
+        <div class="tab-strip">
+          <button class="tab active" type="button" aria-label="Active tab">
+            <span class="tab-glyph">✦</span>
+            <span class="tab-title">New Tab</span>
+            <span class="tab-close">×</span>
+          </button>
+          <button class="new-tab" type="button" aria-label="New tab">+</button>
+        </div>
+        <div class="window-actions">
+          <button class="window-action" id="minimize-button" type="button" aria-label="Minimize">−</button>
+          <button class="window-action" id="maximize-button" type="button" aria-label="Maximize">□</button>
+          <button class="window-action close-action" id="close-button" type="button" aria-label="Close Cirrus">×</button>
+        </div>
+
+        <div class="toolbar">
+          <div class="navigation" aria-label="Navigation">
+            <button class="icon-button" id="back-button" type="button" aria-label="Back" disabled>‹</button>
+            <button class="icon-button" id="forward-button" type="button" aria-label="Forward" disabled>›</button>
+          </div>
+          <form class="address-form" id="address-form">
+            <span class="address-icon" aria-hidden="true">⌕</span>
+            <input id="address-bar" value="duckduckgo.com" aria-label="Address or search" autocomplete="off" spellcheck="false" />
+            <button class="clear-address" id="clear-address" type="button" aria-label="Clear address">×</button>
+          </form>
+          <button class="icon-button quiet-action" id="reload-button" type="button" aria-label="Reload">↻</button>
+        </div>
+      </header>
+      <section class="new-tab-surface" id="new-tab-surface">
+        <div class="brand-mark" aria-hidden="true">✦</div>
+        <h1>Cirrus</h1>
+        <p>Clear skies. Quiet browsing.</p>
+        <div class="shortcut-row">
+          <button class="shortcut" type="button" data-url="https://duckduckgo.com/">DuckDuckGo</button>
+          <button class="shortcut" type="button" data-url="https://developer.mozilla.org/">MDN Web Docs</button>
+          <button class="shortcut" type="button" data-url="https://github.com/">GitHub</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
