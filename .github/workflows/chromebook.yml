@@ -24,7 +24,16 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends build-essential ca-certificates cmake curl git libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev pkg-config
-      - uses: actions/checkout@v4
+      - name: Check out the SHA-256 repository
+        env:
+          CIRRUS_CHECKOUT_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          auth=$(printf 'x-access-token:%s' "$CIRRUS_CHECKOUT_TOKEN" | base64 -w0)
+          git -c "http.extraHeader=Authorization: Basic $auth" fetch --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_REF"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
