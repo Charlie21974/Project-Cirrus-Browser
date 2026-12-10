@@ -24,6 +24,7 @@ $("#open-updates").addEventListener("click", async () => {
   }
 });
 const tabs = new Map();
+const closedTabs = [];
 let active;
 let nextId = 0;
 let operations = Promise.resolve();
@@ -32,6 +33,48 @@ function read(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
   catch { return fallback; }
 }
+
+const layoutDefaults = { side: "right", width: "184", density: "standard", accent: "theme", zoom: "1", brand: true };
+let layout = { ...layoutDefaults, ...read("cirrus-layout", {}) };
+const layoutInputs = {
+  side: $("#rail-side"), width: $("#rail-width"), density: $("#density"),
+  accent: $("#accent"), zoom: $("#page-zoom"), brand: $("#home-brand"),
+};
+let shield = read("cirrus-shield", { enabled: true, exceptions: [] });
+let shieldAvailable = false;
+let shieldError = false;
+
+function applyLayout() {
+  for (const [key, input] of Object.entries(layoutInputs)) {
+    if (key === "brand") input.checked = layout.brand;
+    else input.value = layout[key];
+  }
+  const root = document.documentElement;
+  root.dataset.side = layout.side;
+  root.dataset.density = layout.density;
+  root.dataset.accent = layout.accent;
+  root.dataset.brand = layout.brand ? "on" : "off";
+  root.style.setProperty("--rail-width", `${Number(layoutInputs.width.value)}px`);
+}
+
+function saveLayout() {
+  applyLayout();
+  localStorage.setItem("cirrus-layout", JSON.stringify(layout));
+  const tab = active;
+  if (tab?.hasView) run(() => setPageZoom(tab));
+}
+
+for (const [key, input] of Object.entries(layoutInputs)) {
+  input.addEventListener("change", () => {
+    layout[key] = key === "brand" ? input.checked : input.value;
+    saveLayout();
+  });
+}
+$("#reset-layout").onclick = () => {
+  layout = { ...layoutDefaults };
+  saveLayout();
+};
+applyLayout();
 
 let bookmarks = read("cirrus-bookmarks", []);
 let history = read("cirrus-history", []);
@@ -82,6 +125,61 @@ function command(tab, action, args = {}) {
   return invoke("tab", { id: tab.id, action: { action, ...args } });
 }
 
+function setPageZoom(tab) {
+  return command(tab, "zoom", { scale: Number(layout.zoom) });
+}
+
+function shieldSite() {
+  return website(active?.url)?.hostname;
+}
+
+function renderShield() {
+  const host = shieldSite();
+  const bypass = Boolean(host && shield.exceptions.includes(host));
+  $("#shield-enabled").checked = shield.enabled;
+  $("#shield-enabled").disabled = !shieldAvailable;
+  $("#shield-site").checked = bypass;
+  $("#shield-site").disabled = !host || !shieldAvailable || !shield.enabled;
+  $("#shield-host").textContent = host ?? "this site";
+  $("#site-protection").setAttribute("aria-pressed", String(shieldAvailable && (!shield.enabled || bypass)));
+}
+
+async function syncShield() {
+  shieldAvailable = await invoke("shield_settings", { rules: shield });
+  localStorage.setItem("cirrus-shield", JSON.stringify(shield));
+  renderShield();
+  await updateShieldStatus();
+}
+
+async function updateShieldStatus() {
+  if (!shieldAvailable) {
+    $("#shield-status").textContent = "Network blocking is currently available on Windows.";
+    return;
+  }
+  const count = await invoke("shield_count");
+  $("#shield-status").textContent = shieldError
+    ? "Protection could not start in at least one tab."
+    : `${count.toLocaleString()} requests blocked this session.`;
+}
+
+$("#shield-enabled").onchange = () => {
+  const enabled = $("#shield-enabled").checked;
+  run(async () => {
+    shield.enabled = enabled;
+    await syncShield();
+  });
+};
+$("#shield-site").onchange = () => {
+  const host = shieldSite();
+  if (!host) return;
+  const allowed = $("#shield-site").checked;
+  run(async () => {
+    shield.exceptions = shield.exceptions.filter((entry) => entry !== host);
+    if (allowed) shield.exceptions.push(host);
+    await syncShield();
+  });
+};
+
 function run(task) {
   operations = operations.then(task).catch((error) => { status.textContent = String(error); });
 }
@@ -114,6 +212,7 @@ function renderTabs() {
   $("#tabs").replaceChildren(...Array.from(tabs.values(), (tab) => {
     const row = document.createElement("li");
     const select = button(tab.title, `Switch to ${tab.title}`, () => run(() => activate(tab)));
+    if (tab.suspended) select.title = "Unloaded tab";
     if (tab === active) select.setAttribute("aria-current", "page");
     row.append(select, button("×", `Close ${tab.title}`, () => closeTab(tab)));
     return row;
@@ -128,6 +227,7 @@ function renderPage() {
   for (const id of ["back", "forward", "reload", "bookmark"]) $("#" + id).disabled = !active.page;
   renderBookmarks();
   renderSearch(active);
+  renderShield();
 }
 
 async function activate(tab) {
@@ -136,14 +236,22 @@ async function activate(tab) {
   status.textContent = "";
   active = tab;
   renderPage();
-  if (tab.page) await command(tab, "show", { bounds: bounds() });
+  if (tab.suspended) {
+    await navigate(tab, website(tab.url));
+    tab.suspended = false;
+    renderTabs();
+  } else if (tab.page) {
+    await command(tab, "show", { bounds: bounds() });
+    await setPageZoom(tab);
+  }
 }
 
-async function newTab() {
+async function newTab(url = null) {
   const tab = { id: ++nextId, title: "New Tab", page: false };
   tabs.set(tab.id, tab);
   await activate(tab);
-  address.focus();
+  if (url) await navigate(tab, url);
+  else address.focus();
 }
 
 function closeTab(tab) {
@@ -151,6 +259,10 @@ function closeTab(tab) {
     if (!tabs.has(tab.id)) return;
     const siblings = [...tabs.values()];
     if (tab.hasView) await command(tab, "close");
+    if (website(tab.url)) {
+      closedTabs.push(tab.url);
+      if (closedTabs.length > 12) closedTabs.shift();
+    }
     tabs.delete(tab.id);
     if (active !== tab) return renderTabs();
     active = null;
@@ -167,9 +279,10 @@ function record(url) {
 }
 
 async function navigate(tab, url) {
-  if (!tabs.has(tab.id) || tab !== active) return;
+  if (!url || !tabs.has(tab.id) || tab !== active) return;
   await command(tab, "navigate", { url: url.href, bounds: bounds() });
   Object.assign(tab, { hasView: true, page: true, url: url.href, title: url.hostname, query: null });
+  await setPageZoom(tab);
   renderPage();
 }
 
@@ -306,9 +419,40 @@ $("#bookmark").addEventListener("click", () => {
 $("#minimize").onclick = () => run(() => desktop.minimize());
 $("#maximize").onclick = () => run(() => desktop.toggleMaximize());
 $("#close").onclick = () => run(() => desktop.close());
-$("#privacy").onclick = () => run(async () => {
-  if (active.page) await command(active, "hide");
-  preferences.showModal();
+function openPreferences() {
+  return run(async () => {
+    if (active?.page) await command(active, "hide");
+    $("#duplicate-tab").disabled = !website(active?.url);
+    $("#reopen-tab").disabled = !closedTabs.length;
+    $("#unload-tabs").disabled = ![...tabs.values()].some((tab) => tab !== active && tab.page && tab.hasView);
+    renderShield();
+    preferences.showModal();
+    await updateShieldStatus();
+  });
+}
+$("#privacy").onclick = openPreferences;
+$("#site-protection").onclick = openPreferences;
+
+$("#duplicate-tab").onclick = () => {
+  const url = website(active?.url);
+  preferences.close();
+  if (url) run(() => newTab(url));
+};
+$("#reopen-tab").onclick = () => {
+  const url = website(closedTabs.pop());
+  preferences.close();
+  if (url) run(() => newTab(url));
+};
+$("#unload-tabs").onclick = () => run(async () => {
+  for (const tab of tabs.values()) {
+    if (tab === active || !tab.page || !tab.hasView) continue;
+    const current = website(await command(tab, "location")) ?? website(tab.url);
+    if (!current) continue;
+    await command(tab, "close");
+    Object.assign(tab, { page: false, hasView: false, suspended: true, url: current.href });
+  }
+  renderTabs();
+  $("#unload-tabs").disabled = true;
 });
 preferences.addEventListener("close", () => {
   run(() => active?.page && command(active, "show", { bounds: bounds() }));
@@ -329,9 +473,14 @@ window.addEventListener("keydown", (event) => {
     toggleSidebar();
     return;
   }
-  if (!event.ctrlKey || event.altKey || event.shiftKey) return;
+  if (!event.ctrlKey || event.altKey) return;
   const key = event.key.toLowerCase();
-  if (!["l", "t", "w"].includes(key)) return;
+  if (key === "t" && event.shiftKey && closedTabs.length) {
+    event.preventDefault();
+    run(() => newTab(website(closedTabs.pop())));
+    return;
+  }
+  if (event.shiftKey || !["l", "t", "w"].includes(key)) return;
   event.preventDefault();
   if (key === "l") { address.focus(); address.select(); }
   if (key === "t") run(newTab);
@@ -346,6 +495,10 @@ new ResizeObserver(() => {
 
 listen("cirrus-download-finished", ({ payload }) => {
   status.textContent = payload ? "Download complete." : "Download did not finish.";
+}).catch(console.error);
+listen("cirrus-shield-error", () => {
+  shieldError = true;
+  if (preferences.open) run(updateShieldStatus);
 }).catch(console.error);
 
 let locationPending = false;
@@ -366,10 +519,12 @@ setInterval(() => {
       if (document.activeElement !== address) address.value = url;
       renderTabs();
       $("#bookmark").setAttribute("aria-pressed", String(bookmarks.includes(url)));
+      renderShield();
     } finally {
       locationPending = false;
     }
   });
-}, 700);
+}, 1500);
 
+run(syncShield);
 run(newTab);

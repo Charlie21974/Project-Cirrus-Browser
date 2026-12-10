@@ -36,6 +36,7 @@ pub(crate) enum Action {
     Back,
     Forward,
     Reload,
+    Zoom { scale: f64 },
     Location,
 }
 
@@ -58,17 +59,18 @@ pub(crate) async fn tab(
             page.navigate(url).map_err(error)?;
             show(&page, bounds)?;
         } else {
-            let builder = WebviewBuilder::new(label, WebviewUrl::External(url))
-                .incognito(true)
-                .on_navigation(website)
-                .on_new_window(|_, _| NewWindowResponse::Deny)
-                .on_download(|page, event| {
-                    if let DownloadEvent::Finished { success, .. } = event {
-                        let _ = page.emit_to("main", "cirrus-download-finished", success);
-                    }
-                    true
-                });
-            caller
+            let builder =
+                WebviewBuilder::new(label, WebviewUrl::External("about:blank".parse().unwrap()))
+                    .incognito(true)
+                    .on_navigation(website)
+                    .on_new_window(|_, _| NewWindowResponse::Deny)
+                    .on_download(|page, event| {
+                        if let DownloadEvent::Finished { success, .. } = event {
+                            let _ = page.emit_to("main", "cirrus-download-finished", success);
+                        }
+                        true
+                    });
+            let page = caller
                 .window()
                 .add_child(
                     builder,
@@ -76,17 +78,27 @@ pub(crate) async fn tab(
                     LogicalSize::new(bounds.width, bounds.height),
                 )
                 .map_err(error)?;
+            super::shield::protect(
+                &page,
+                url,
+                caller.state::<super::shield::Shield>().inner().clone(),
+            )
+            .map_err(error)?;
         }
         return Ok(None);
     }
     let Some(page) = page else { return Ok(None) };
     match action {
         Action::Show { bounds } => show(&page, bounds)?,
-        Action::Hide => page.hide().map_err(error)?,
+        Action::Hide => {
+            page.hide().map_err(error)?;
+            set_memory_target(&page, true);
+        }
         Action::Close => page.close().map_err(error)?,
         Action::Back => traverse(&page, false)?,
         Action::Forward => traverse(&page, true)?,
         Action::Reload => page.reload().map_err(error)?,
+        Action::Zoom { scale } => page.set_zoom(scale.clamp(0.75, 1.5)).map_err(error)?,
         Action::Location => return page.url().map(|url| Some(url.to_string())).map_err(error),
         Action::Navigate { .. } => unreachable!(),
     }
@@ -124,5 +136,32 @@ fn show(page: &Webview, bounds: Bounds) -> Result<(), String> {
     page.set_position(LogicalPosition::new(bounds.x, bounds.y))
         .and_then(|_| page.set_size(LogicalSize::new(bounds.width, bounds.height)))
         .and_then(|_| page.show())
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    set_memory_target(page, false);
+    Ok(())
 }
+
+#[cfg(windows)]
+fn set_memory_target(page: &Webview, low: bool) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+    };
+    use windows_core::Interface;
+
+    let target = if low {
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+    } else {
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+    };
+    let _ = page.with_webview(move |platform| unsafe {
+        if let Ok(core) = platform.controller().CoreWebView2() {
+            if let Ok(view) = core.cast::<ICoreWebView2_19>() {
+                let _ = view.SetMemoryUsageTargetLevel(target);
+            }
+        }
+    });
+}
+
+#[cfg(not(windows))]
+fn set_memory_target(_: &Webview, _: bool) {}

@@ -43,6 +43,10 @@ Find it in `src-tauri/target/release/bundle/nsis/`. The installer can download W
 
 Open Settings to pick White, Warm White, or Dark. The toolbar's sidebar button hides or shows the tabs. Cirrus saves both preferences locally. WebView2 manages GPU acceleration.
 
+Settings also controls the sidebar position and width, toolbar density, accent, page zoom, and new-tab branding. Under Tabs, you can reopen a recently closed page, duplicate the current page, or unload inactive pages while keeping their addresses. Unloaded pages reload when selected.
+
+On Windows, Cirrus blocks requests to a small built-in list of common third-party ad and tracker domains. Settings shows the session count and lets you allow requests on a specific site. Reload after changing a site's exception. Linux does not use this WebView2 blocker.
+
 Enter a URL to open a page or press Enter on a query to open Cirrus Search. To display Brave web results inside Cirrus Search, set `BRAVE_SEARCH_API_KEY` in the environment that starts Cirrus. Without a key, Cirrus opens Brave in a separate tab. Bookmarks and history matches stay in Cirrus Search and never go to Brave. Turn off Brave web results in Settings to keep searches local. Cirrus does not send address bar text while you type.
 
 ## Chromebook

@@ -19,6 +19,7 @@
       </form>
       <div class="actions">
         <button id="bookmark" aria-label="Toggle bookmark" title="Toggle bookmark">☆</button>
+        <button id="site-protection" aria-label="Site protection" title="Site protection">◈</button>
         <button id="toggle-tabs" class="sidebar-toggle" aria-label="Hide tabs" aria-controls="tab-sidebar" aria-expanded="true" title="Hide tabs (Ctrl+Shift+S)"><span aria-hidden="true"></span></button>
         <button id="privacy" aria-label="Cirrus settings" title="Cirrus settings">⚙</button>
       </div>
@@ -69,12 +70,37 @@
             <label><input type="radio" name="theme" value="dark"><span class="swatch dark" aria-hidden="true"></span>Dark</label>
           </div>
         </fieldset>
+        <fieldset id="layout-settings">
+          <legend>Layout</legend>
+          <label>Tab sidebar <select id="rail-side"><option value="right">Right</option><option value="left">Left</option></select></label>
+          <label>Sidebar width <input id="rail-width" type="range" min="138" max="270" step="4"></label>
+          <label>Toolbar density <select id="density"><option value="standard">Standard</option><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label>
+          <label>Accent <select id="accent"><option value="theme">Theme default</option><option value="blue">Blue</option><option value="green">Green</option><option value="violet">Violet</option></select></label>
+          <label>Page zoom <select id="page-zoom"><option value="0.8">80%</option><option value="0.9">90%</option><option value="1">100%</option><option value="1.1">110%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
+          <label><input id="home-brand" type="checkbox"> Show Cirrus branding on new tabs</label>
+          <button type="button" id="reset-layout">Reset layout</button>
+        </fieldset>
+        <fieldset>
+          <legend>Tabs</legend>
+          <div class="setting-actions">
+            <button type="button" id="duplicate-tab">Duplicate current tab</button>
+            <button type="button" id="reopen-tab">Reopen closed tab</button>
+            <button type="button" id="unload-tabs">Unload other tabs</button>
+          </div>
+          <p>Unloaded tabs keep their address. They reload when reopened, which can discard unsaved page changes.</p>
+        </fieldset>
         <fieldset>
         <legend>Privacy</legend>
         <p>Bookmarks stay on this device. Website sessions use private storage.</p>
         <label><input id="remember" type="checkbox"> Save browsing history on this device</label>
         <label><input id="online-search" type="checkbox"> Include Brave web results when I press Enter</label>
         <button id="clear-history" type="button">Clear browsing history</button>
+        </fieldset>
+        <fieldset id="protection-settings">
+          <legend>Ad and tracker protection</legend>
+          <label><input id="shield-enabled" type="checkbox"> Block known ad and tracker requests</label>
+          <label><input id="shield-site" type="checkbox"> Allow ads and trackers on <span id="shield-host">this site</span></label>
+          <p id="shield-status" role="status"></p>
         </fieldset>
         <fieldset>
           <legend>Updates</legend>

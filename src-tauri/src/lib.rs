@@ -16,9 +16,12 @@ fn open_updates(caller: tauri::Webview) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(shield::Shield::default())
         .invoke_handler(tauri::generate_handler![
             browser::tab,
             search::search_web,
+            shield::shield_settings,
+            shield::shield_count,
             open_updates
         ])
         .run(tauri::generate_context!())
@@ -26,3 +29,4 @@ pub fn run() {
 }
 mod browser;
 mod search;
+mod shield;

@@ -371,12 +371,14 @@ dependencies = [
 
 [[package]]
 name = "cirrus"
-version = "0.2.3"
+version = "0.3.0"
 dependencies = [
  "reqwest",
  "serde",
  "tauri",
  "tauri-build",
+ "webview2-com",
+ "windows-core",
 ]
 
 [[package]]
