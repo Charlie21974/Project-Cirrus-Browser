@@ -1,52 +1,90 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Cirrus</title>
   </head>
   <body>
-    <main id="app" aria-label="Cirrus browser">
-      <header class="chrome-shell">
-        <div class="traffic-light-spacer" data-tauri-drag-region aria-hidden="true"></div>
-        <div class="tab-strip">
-          <button class="tab active" type="button" aria-label="Active tab">
-            <span class="tab-glyph">✦</span>
-            <span class="tab-title">New Tab</span>
-            <span class="tab-close">×</span>
-          </button>
-          <button class="new-tab" type="button" aria-label="New tab">+</button>
-        </div>
-        <div class="window-actions">
-          <button class="window-action" id="minimize-button" type="button" aria-label="Minimize">−</button>
-          <button class="window-action" id="maximize-button" type="button" aria-label="Maximize">□</button>
-          <button class="window-action close-action" id="close-button" type="button" aria-label="Close Cirrus">×</button>
-        </div>
-
-        <div class="toolbar">
-          <div class="navigation" aria-label="Navigation">
-            <button class="icon-button" id="back-button" type="button" aria-label="Back" disabled>‹</button>
-            <button class="icon-button" id="forward-button" type="button" aria-label="Forward" disabled>›</button>
+    <header class="toolbar" aria-label="Browser toolbar">
+      <div class="wordmark" data-tauri-drag-region>Cirrus</div>
+      <div class="actions">
+        <button id="back" aria-label="Back" title="Back">←</button>
+        <button id="forward" aria-label="Forward" title="Forward">→</button>
+        <button id="reload" aria-label="Reload" title="Reload">↻</button>
+      </div>
+      <form id="omnibox" class="omnibox">
+        <span aria-hidden="true">⌕</span>
+        <input id="address" aria-label="Search or enter an address" placeholder="Search or enter an address" autocomplete="off" spellcheck="false">
+      </form>
+      <div class="actions">
+        <button id="bookmark" aria-label="Toggle bookmark" title="Toggle bookmark">☆</button>
+        <button id="toggle-tabs" class="sidebar-toggle" aria-label="Hide tabs" aria-controls="tab-sidebar" aria-expanded="true" title="Hide tabs (Ctrl+Shift+S)"><span aria-hidden="true"></span></button>
+        <button id="privacy" aria-label="Cirrus settings" title="Cirrus settings">⚙</button>
+      </div>
+      <div class="actions window-controls">
+        <button id="minimize" aria-label="Minimize">−</button>
+        <button id="maximize" aria-label="Maximize or restore">□</button>
+        <button id="close" aria-label="Close Cirrus">×</button>
+      </div>
+    </header>
+    <p id="status" role="status"></p>
+    <div class="workspace">
+      <main id="viewport" aria-label="Page">
+        <section id="home" class="home">
+          <div class="identity"><span class="mark" aria-hidden="true">✦</span><h1>Cirrus</h1></div>
+          <section class="bookmarks" aria-labelledby="bookmarks-title">
+            <h2 id="bookmarks-title">Bookmarks</h2>
+            <p id="empty-bookmarks">Use ☆ in the toolbar to save a page here.</p>
+            <ul id="bookmarks"></ul>
+          </section>
+        </section>
+        <section id="search" class="search" hidden>
+          <p class="search-brand">Cirrus Search</p>
+          <h1 id="query"></h1>
+          <section id="web-section" aria-labelledby="web-heading" hidden>
+            <h2 id="web-heading">Web results <span>Brave Search</span></h2>
+            <p id="web-status" role="status"></p>
+            <button type="button" id="open-brave" hidden>Open in Brave Search ↗</button>
+            <ul id="web-results"></ul>
+          </section>
+          <h2>Bookmarks &amp; history</h2>
+          <p id="local-status"></p>
+          <ul id="local-results"></ul>
+        </section>
+      </main>
+      <aside id="tab-sidebar" class="sidebar" aria-label="Tabs">
+        <ul id="tabs"></ul>
+        <button id="new-tab" title="New tab (Ctrl+T)"><span aria-hidden="true">+</span> New Tab</button>
+      </aside>
+    </div>
+    <dialog id="preferences">
+      <form method="dialog">
+        <header><h2>Settings</h2><button aria-label="Close settings">×</button></header>
+        <fieldset>
+          <legend>Appearance</legend>
+          <div class="theme-options">
+            <label><input type="radio" name="theme" value="white"><span class="swatch white" aria-hidden="true"></span>White</label>
+            <label><input type="radio" name="theme" value="warm"><span class="swatch warm" aria-hidden="true"></span>Warm White</label>
+            <label><input type="radio" name="theme" value="dark"><span class="swatch dark" aria-hidden="true"></span>Dark</label>
           </div>
-          <form class="address-form" id="address-form">
-            <span class="address-icon" aria-hidden="true">⌕</span>
-            <input id="address-bar" value="duckduckgo.com" aria-label="Address or search" autocomplete="off" spellcheck="false" />
-            <button class="clear-address" id="clear-address" type="button" aria-label="Clear address">×</button>
-          </form>
-          <button class="icon-button quiet-action" id="reload-button" type="button" aria-label="Reload">↻</button>
-        </div>
-      </header>
-      <section class="new-tab-surface" id="new-tab-surface">
-        <div class="brand-mark" aria-hidden="true">✦</div>
-        <h1>Cirrus</h1>
-        <p>Clear skies. Quiet browsing.</p>
-        <div class="shortcut-row">
-          <button class="shortcut" type="button" data-url="https://duckduckgo.com/">DuckDuckGo</button>
-          <button class="shortcut" type="button" data-url="https://developer.mozilla.org/">MDN Web Docs</button>
-          <button class="shortcut" type="button" data-url="https://github.com/">GitHub</button>
-        </div>
-      </section>
-    </main>
-    <script type="module" src="/src/main.js"></script>
+        </fieldset>
+        <fieldset>
+        <legend>Privacy</legend>
+        <p>Bookmarks stay on this device. Website sessions use private storage.</p>
+        <label><input id="remember" type="checkbox"> Save browsing history on this device</label>
+        <label><input id="online-search" type="checkbox"> Include Brave web results when I press Enter</label>
+        <button id="clear-history" type="button">Clear browsing history</button>
+        </fieldset>
+        <fieldset>
+          <legend>Updates</legend>
+          <p>Installed version <strong id="app-version"></strong></p>
+          <button id="open-updates" type="button">Open releases ↗</button>
+          <p>Install the newer Cirrus package for your platform to update the existing installation.</p>
+          <p id="update-status" role="status"></p>
+        </fieldset>
+      </form>
+    </dialog>
+    <script type="module" src="/src/cirrus.js"></script>
   </body>
 </html>

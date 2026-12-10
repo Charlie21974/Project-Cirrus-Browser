@@ -10,9 +10,10 @@ Tauri 2 uses its Wry runtime; on Windows that means Microsoft Edge WebView2, whi
 
 - Tauri 2 desktop shell with a custom frameless window
 - Rust backend under `src-tauri/`
-- Safari-inspired tab strip, toolbar, and new-tab surface
-- Address bar with URL-or-search resolution
-- Remote content loaded in a child WebView2 view
+- Warm white toolbar, bookmarks on the new tab page, and a right sidebar with independent tabs
+- Back, forward, reload, and a combined address and search bar
+- Private website sessions, local bookmarks, and optional local browsing history
+- Cirrus Search for local results and Brave Search for web results
 
 ## Prerequisites
 
@@ -23,20 +24,34 @@ Tauri 2 uses its Wry runtime; on Windows that means Microsoft Edge WebView2, whi
 
 ## Run it
 
+Open the Windows setup executable and launch Cirrus from the Start menu. Setup installs Cirrus for the current Windows user. The development commands below are for editing the project.
+
+Settings → Updates shows your installed version and opens the private GitHub releases page in your default browser. Sign into an account with access to the repository to see releases. Run the newer setup executable over the existing installation to update Cirrus. Keep the existing installation when setup offers that choice.
+
 ```powershell
 pnpm install
 pnpm tauri dev
 ```
 
-Build an installer:
+Build the Windows setup executable:
 
 ```powershell
 pnpm tauri build
 ```
 
-The first successful run should open Cirrus with a calm new-tab surface. Enter a URL or search phrase in the address bar to create the content WebView2 view.
+Find it in `src-tauri/target/release/bundle/nsis/`. The installer can download WebView2 if the runtime is missing.
 
-## Structure
+Open Settings to pick White, Warm White, or Dark. The toolbar's sidebar button hides or shows the tabs. Cirrus saves both preferences locally. WebView2 manages GPU acceleration.
+
+Enter a URL to open a page or press Enter on a query to open Cirrus Search. To display Brave web results inside Cirrus Search, set `BRAVE_SEARCH_API_KEY` in the environment that starts Cirrus. Without a key, Cirrus opens Brave in a separate tab. Bookmarks and history matches stay in Cirrus Search and never go to Brave. Turn off Brave web results in Settings to keep searches local. Cirrus does not send address bar text while you type.
+
+## Chromebook
+
+Cirrus targets Debian 12 or later inside the ChromeOS Linux development environment. The Chromebook build uses WebKitGTK. The **Chromebook packages** workflow builds separate `amd64` and `arm64` packages. Run `dpkg --print-architecture` in the Chromebook Linux terminal to choose the right package.
+
+Extract the workflow artifact, then open its `.deb` file from the ChromeOS Files app and select **Install with Linux**. Once installed, open Cirrus from the app launcher. On a Debian build machine with the dependencies listed in the workflow, run `pnpm install --frozen-lockfile` followed by `pnpm tauri build --bundles deb -- --locked`.
+
+## Project structure
 
 - `src/` — Cirrus chrome and browser-facing UI
 - `src-tauri/` — Tauri 2 Rust shell and permissions

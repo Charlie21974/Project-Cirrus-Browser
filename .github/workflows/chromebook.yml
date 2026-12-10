@@ -1,0 +1,48 @@
+name: Chromebook packages
+
+on:
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  debian:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    container: debian:12
+    steps:
+      - name: Install Linux build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential ca-certificates cmake curl git libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev pkg-config
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install frontend dependencies
+        run: |
+          npm install --global pnpm@11.25.0
+          pnpm install --frozen-lockfile
+      - name: Build Debian package
+        run: pnpm tauri build --bundles deb -- --locked
+      - name: Verify package metadata
+        run: |
+          set -- src-tauri/target/release/bundle/deb/*.deb
+          test "$#" -eq 1
+          test "$(dpkg-deb --field "$1" Architecture)" = "${{ matrix.arch }}"
+          dpkg-deb --field "$1" Package Version Architecture Depends
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cirrus-Chromebook-${{ matrix.arch }}
+          path: src-tauri/target/release/bundle/deb/*.deb
+          if-no-files-found: error
